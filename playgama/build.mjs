@@ -13,6 +13,7 @@ function transformApp(s){
   one("const SAVE_KEY = 'traffic_pulse_vk_games_save_v1'","const SAVE_KEY = 'traffic_pulse_pg_save_v1'");
   one("const OLD_SAVE_KEYS = ['traffic_pulse_save_v3','traffic_pulse_save_v2','traffic_pulse_save_v1']","const OLD_SAVE_KEYS = []");
   s=s.replaceAll("localStorage","PG.store");
+  s=s.replace(/try\{const k=\x27tp_rc_storage_probe\x27;PG\.store\.setItem\(k,\x271\x27\);PG\.store\.removeItem\(k\);e\.storage=\x27ok\x27;\}catch\(err\)\{e\.storage=\x27failed\x27;e\.storageError=String\(err\?\.name\|\|\x27storage error\x27\)\.slice\(0,80\);\}/,"e.storage=PG.status===\x27unavailable\x27?\x27failed\x27:\x27ok\x27;");
   section("  // VK Games: native VK Bridge","  // VK Games deliberately has no VK Play billing/backend transport.",`  const normalizePlatformLanguage=(raw)=>/^ru(?:[_-]|$)/i.test(String(raw||''))?'ru':'en';
   const platform={
     target:PLATFORM_TARGET,ready:false,booting:true,pausedByPlatform:PG.state.paused,hostAudioEnabled:PG.state.audio,browserPaused:Boolean(document.hidden),adPaused:false,adBusy:false,purchaseBusy:false,paymentPaused:false,gameplayActive:false,cloudReady:false,cloudDirty:false,cloudTimer:0,cloudFlushRequested:false,
@@ -24,7 +25,7 @@ function transformApp(s){
       PG.callbacks.audio=v=>{this.hostAudioEnabled=v;if(!v)AudioFx.suspend();else AudioFx.recoverAfterExternalResume();};
       this.ready=true;this.booting=false;this.cloudReady=PG.status!=='unavailable';
       YandexAudit.state.sdk='playgama-bridge-ready';YandexAudit.state.lang=lang;
-      startApp();PG.gameReady();
+      startApp();PG.gameReady();if(PG.status==='unavailable')toast(vkCloudStatusText());
     },
     async recoverCloudAfterReconnect(){return PG.flush();},
     queueCloudSave(){return PG.flush();},
@@ -66,7 +67,7 @@ function transformApp(s){
   one("adDoubleCoins:'🎬 Get extra'","adDoubleCoins:'🎬 Watch ad'");
   one("const rewarded=await platform.showRewarded();if(!rewarded){toast(T.adUnavailable);return false;}\n    if(ownedStyleIds().includes(id))","const rewarded=await platform.showRewarded('unlock_car');if(!rewarded){toast(T.adUnavailable);return false;}\n    if(ownedStyleIds().includes(id))");
   one("if(e.key==='Escape'){if(Game.userPaused)Game.resume();else if(!overlayVisible())Game.pause();return;}","if(platform.adBusy||e.key==='Escape')return;");
-  one("b.onclick=()=>it.fn?.(b);","b.onclick=()=>{if(!platform.adBusy)it.fn?.(b);};");
+  one("b.onclick=()=>it.fn?.(b);","b.onclick=()=>{if(!platform.adBusy&&!platform.pausedByPlatform)it.fn?.(b);};");
   one("const rawDt=Math.max(0,Math.min(.25,(ts-(this.lastTs||ts))/1000)); this.lastTs=ts;\n      const active=this.state==='playing'&&!this.externalPaused&&!this.userPaused;","const rawDt=Math.max(0,Math.min(.25,(ts-(this.lastTs||ts))/1000)); this.lastTs=ts;\n      const active=this.state==='playing'&&!this.externalPaused&&!this.userPaused;\n      PG.frame(ts,active);");
   one("if(this.mode==='campaign')persist();","if(this.mode==='campaign')PG.message('level_started',{world:'campaign',level:String(Math.min(1000000,this.level))});");
   one("lesson.stage='complete';save.trainingCompleted=true;","lesson.stage='complete';save.trainingCompleted=true;PG.event('tutorial_completed');");
