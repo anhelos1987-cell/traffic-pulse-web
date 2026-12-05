@@ -11,8 +11,9 @@ const server=createServer(async(req,res)=>{
     const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
     const target=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
     if(!target.startsWith(root+sep)){res.writeHead(403).end();return;}
-    res.writeHead(200,{'Content-Type':mimes[extname(target)]||'application/octet-stream','Cache-Control':'no-store'});res.end(await readFile(target));
-  }catch(_){res.writeHead(404).end();}
+    const bytes=await readFile(target);
+    res.writeHead(200,{'Content-Type':mimes[extname(target)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);
+  }catch(_){if(!res.headersSent)res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+'/';
