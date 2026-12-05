@@ -44,7 +44,7 @@
     await api.initialize();
     api.setGameLoadingProgress(5);
     state.audio=api.platform.isAudioEnabled!==false;
-    api.platform.on(api.EVENT_NAME.PAUSE_STATE_CHANGED,v=>{state.paused=v===true;callbacks.pause(state.paused);});
+    api.platform.on(api.EVENT_NAME.PAUSE_STATE_CHANGED,v=>{state.paused=v===true;previousFrame=null;callbacks.pause(state.paused);});
     api.platform.on(api.EVENT_NAME.AUDIO_STATE_CHANGED,v=>{state.audio=v!==false;callbacks.audio(state.audio);});
     const ad=api.advertisement;
     ad.on(api.EVENT_NAME.INTERSTITIAL_STATE_CHANGED,s=>adState('interstitial',s));
@@ -58,6 +58,7 @@
       // A failed read is not an empty profile. Never overwrite unknown remote progress.
       lastError=true;writeAllowed=false;
     }
+    if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{previousFrame=null;});
     loaded=true;api.setGameLoadingProgress(20);
     return writeAllowed;
   }
@@ -82,7 +83,7 @@
     return kind==='rewarded'?api.advertisement.isRewardedSupported===true:api.advertisement.isInterstitialSupported===true;
   }
   function showAd(kind,placement){
-    if(adAttempt||!supported(kind))return Promise.resolve(false);
+    if(adAttempt||state.paused||!supported(kind))return Promise.resolve(false);
     const ad=api.advertisement;
     if(['loading','opened'].includes(ad.rewardedState)||['loading','opened'].includes(ad.interstitialState))return Promise.resolve(false);
     return new Promise(resolve=>{
