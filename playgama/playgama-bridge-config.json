@@ -1,0 +1,22 @@
+{
+  "advertisement": {
+    "interstitial": {
+      "placements": [
+        {
+          "id": "level_completed"
+        }
+      ]
+    },
+    "rewarded": {
+      "placements": [
+        {
+          "id": "double_reward"
+        },
+        {
+          "id": "unlock_car"
+        }
+      ],
+      "placementFallback": "double_reward"
+    }
+  }
+}
