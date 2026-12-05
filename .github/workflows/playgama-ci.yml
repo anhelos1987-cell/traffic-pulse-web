@@ -1,0 +1,49 @@
+name: Traffic Pulse Playgama validation
+on:
+  push:
+    branches: [release/playgama]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  playgama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate Bridge contract and generate production package
+        run: |
+          node --test playgama/adapter.test.mjs
+          node playgama/build.mjs
+      - name: Regression tests for unchanged game source
+        run: |
+          node --test tests/*.test.mjs
+          python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Browser smoke with mock Bridge
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts puppeteer-core@24.26.1
+          node playgama/browser-smoke.mjs
+      - name: Package verified Playgama candidate
+        run: |
+          mkdir -p artifacts
+          (cd dist-playgama && zip -q -r ../artifacts/TrafficPulse_M223_PG01.zip .)
+          unzip -t artifacts/TrafficPulse_M223_PG01.zip
+          sha256sum artifacts/TrafficPulse_M223_PG01.zip > artifacts/TrafficPulse_M223_PG01.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: traffic-pulse-playgama-pg01
+          path: |
+            artifacts/TrafficPulse_M223_PG01.zip
+            artifacts/TrafficPulse_M223_PG01.sha256
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: traffic-pulse-playgama-browser-smoke
+          path: artifacts/playgama-smoke/*.png
+          retention-days: 7
+          if-no-files-found: warn
